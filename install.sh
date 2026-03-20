@@ -45,19 +45,11 @@ if ! command -v wget &>/dev/null; then
 fi
 
 # ── Determine latest Flox version ────────────────────────────────────────────
-# Uses the GitHub releases API (JSON), parsed with python3 (always on Ubuntu).
-FLOX_VERSION=""
-GITHUB_API="https://api.github.com/repos/flox/flox/releases/latest"
-
 info "Fetching latest Flox version from GitHub..."
-if FLOX_VERSION=$(wget -qO- "$GITHUB_API" \
-    | python3 -c "import sys,json; print(json.load(sys.stdin)['tag_name'].lstrip('v'))" 2>/dev/null); then
-  info "Latest Flox version: $FLOX_VERSION"
-else
-  # Fall back to a known stable version if the API call fails
-  FLOX_VERSION="1.10.0"
-  warn "Could not fetch latest version from GitHub – using fallback: $FLOX_VERSION"
-fi
+FLOX_VERSION=$(wget -qO- "https://api.github.com/repos/flox/flox/releases/latest" \
+  | grep -o '"tag_name":"[^"]*"' | grep -o '[0-9][^"]*') \
+  || { FLOX_VERSION="1.10.0"; warn "Could not fetch version – using fallback: $FLOX_VERSION"; }
+info "Flox version: $FLOX_VERSION"
 
 # ── Download .deb ─────────────────────────────────────────────────────────────
 DEB_URL="https://downloads.flox.dev/by-env/stable/deb/flox-${FLOX_VERSION}.${DEB_ARCH}.deb"
