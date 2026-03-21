@@ -1,6 +1,6 @@
 # Install Flox on Fresh Ubuntu
 
-[Flox](https://flox.dev) is a developer environment manager built on Nix. It is **not** available in the standard Ubuntu apt repositories, and the official documentation assumes `curl` is present. This repo provides a `curl`-free installation script for fresh Ubuntu systems.
+[Flox](https://flox.dev) is a developer environment manager built on Nix. It is **not** available in the standard Ubuntu apt repositories. This repo provides an installation script for fresh Ubuntu systems.
 
 ## Requirements
 
@@ -9,15 +9,28 @@
 - Root / sudo access
 - Internet connection
 
-**No `curl` required.** The script installs `wget` via `apt-get` if it isn't already present. `apt-get` is always available on Ubuntu.
-
 ## Quick Start
 
+### With curl
+
 ```bash
+curl -fsSL https://raw.githubusercontent.com/arsen3d/flox/refs/heads/main/install.sh | sudo bash
+```
+
+### With wget
+
+```bash
+wget -qO- https://raw.githubusercontent.com/arsen3d/flox/refs/heads/main/install.sh | sudo bash
+```
+
+### Download first, then run
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/arsen3d/flox/refs/heads/main/install.sh -o install.sh
 sudo bash install.sh
 ```
 
-That's it. The script will:
+The script will:
 
 1. Detect your CPU architecture (`x86_64` or `aarch64`)
 2. Install `wget` via `apt-get` if missing
@@ -30,26 +43,45 @@ That's it. The script will:
 
 If you prefer to run the steps yourself:
 
-### 1. Install wget
+### 1. Install wget or curl
 
+**wget:**
 ```bash
 sudo apt-get update
 sudo apt-get install -y wget
+```
+
+**curl:**
+```bash
+sudo apt-get update
+sudo apt-get install -y curl
 ```
 
 ### 2. Download the .deb package
 
 Replace `<VERSION>` with the latest release (check [github.com/flox/flox/releases](https://github.com/flox/flox/releases)).
 
-**x86_64 (Intel/AMD):**
+**x86_64 (Intel/AMD) — wget:**
 ```bash
 wget -O /tmp/flox.deb \
   https://downloads.flox.dev/by-env/stable/deb/flox-<VERSION>.x86_64-linux.deb
 ```
 
-**aarch64 (ARM):**
+**x86_64 (Intel/AMD) — curl:**
+```bash
+curl -fsSL -o /tmp/flox.deb \
+  https://downloads.flox.dev/by-env/stable/deb/flox-<VERSION>.x86_64-linux.deb
+```
+
+**aarch64 (ARM) — wget:**
 ```bash
 wget -O /tmp/flox.deb \
+  https://downloads.flox.dev/by-env/stable/deb/flox-<VERSION>.aarch64-linux.deb
+```
+
+**aarch64 (ARM) — curl:**
+```bash
+curl -fsSL -o /tmp/flox.deb \
   https://downloads.flox.dev/by-env/stable/deb/flox-<VERSION>.aarch64-linux.deb
 ```
 
@@ -90,6 +122,7 @@ flox activate      # enter the environment (adds packages to PATH)
 | Symptom | Fix |
 |---|---|
 | `wget: command not found` | Run `sudo apt-get install -y wget` first |
+| `curl: command not found` | Run `sudo apt-get install -y curl` first |
 | `404 Not Found` on download | Check the [releases page](https://github.com/flox/flox/releases) for the current version and update the URL |
 | `flox: command not found` after install | Log out and back in, or run `source /etc/profile` |
 | Nix daemon errors | Run `sudo systemctl status nix-daemon` and `sudo systemctl restart nix-daemon` |

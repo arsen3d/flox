@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # install.sh - Install Flox on a fresh Ubuntu system
-# Works without curl; curl is not required.
 # Flox is not in the standard Ubuntu apt repos, so this script
 # downloads the official .deb from downloads.flox.dev and installs it.
+# Uses curl if available, otherwise wget; installs curl via apt if neither is present.
 #
 # Supported architectures: x86_64, aarch64 (arm64)
 # Tested on: Ubuntu 20.04, 22.04, 24.04
@@ -34,19 +34,40 @@ case "$ARCH" in
 esac
 info "Detected architecture: $ARCH -> $DEB_ARCH"
 
-# ── Ensure apt is updated and wget is available ───────────────────────────────
-# apt-get is always present on Ubuntu; wget may not be.
+# ── Ensure a downloader (curl or wget) is available ──────────────────────────
 info "Updating apt package lists..."
 apt-get update -qq
 
-if ! command -v wget &>/dev/null; then
-  info "wget not found – installing via apt..."
-  apt-get install -y -qq wget
+if command -v curl &>/dev/null; then
+  DOWNLOADER="curl"
+elif command -v wget &>/dev/null; then
+  DOWNLOADER="wget"
+else
+  info "Neither curl nor wget found – installing curl via apt..."
+  apt-get install -y -qq curl
+  DOWNLOADER="curl"
 fi
+info "Using downloader: $DOWNLOADER"
+
+# Unified fetch helpers
+fetch_stdout() { # fetch_stdout <url>
+  if [[ $DOWNLOADER == "curl" ]]; then
+    curl -fsSL "$1"
+  else
+    wget -qO- "$1"
+  fi
+}
+fetch_file() { # fetch_file <url> <dest>
+  if [[ $DOWNLOADER == "curl" ]]; then
+    curl -fsSL -o "$2" "$1"
+  else
+    wget -q --show-progress -O "$2" "$1"
+  fi
+}
 
 # ── Determine latest Flox version ────────────────────────────────────────────
 info "Fetching latest Flox version from GitHub..."
-FLOX_VERSION=$(wget -qO- "https://api.github.com/repos/flox/flox/releases/latest" \
+FLOX_VERSION=$(fetch_stdout "https://api.github.com/repos/flox/flox/releases/latest" \
   | grep -o '"tag_name":"[^"]*"' | grep -o '[0-9][^"]*') \
   || { FLOX_VERSION="1.10.0"; warn "Could not fetch version – using fallback: $FLOX_VERSION"; }
 info "Flox version: $FLOX_VERSION"
@@ -57,7 +78,7 @@ TMP_DEB="/tmp/flox-${FLOX_VERSION}.${DEB_ARCH}.deb"
 
 info "Downloading Flox $FLOX_VERSION ($DEB_ARCH)..."
 info "URL: $DEB_URL"
-wget -q --show-progress -O "$TMP_DEB" "$DEB_URL" \
+fetch_file "$DEB_URL" "$TMP_DEB" \
   || error "Download failed. Check your internet connection and try again."
 
 # ── Install .deb ──────────────────────────────────────────────────────────────
